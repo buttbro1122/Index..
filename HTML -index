@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>All-in-One Tools</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; background:#f8f9fa; }
+    h2 { text-align: center; }
+    .tool { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 10px; background:#fff; }
+    input, button, select { padding: 8px; margin: 5px; }
+    canvas { max-width: 100%; margin-top: 10px; border: 1px solid #ccc; }
+  </style>
+</head>
+<body>
+  <h2>📱 All-in-One Tools</h2>
+
+  <!-- Calculator -->
+  <div class="tool">
+    <h3>🧮 Calculator</h3>
+    <input id="calcInput" placeholder="e.g. 5+10*2">
+    <button onclick="calc()">=</button>
+    <p id="calcResult"></p>
+  </div>
+
+  <!-- Age Calculator -->
+  <div class="tool">
+    <h3>🎂 Age Calculator</h3>
+    <input type="date" id="dob">
+    <button onclick="ageCalc()">Calculate</button>
+    <p id="ageResult"></p>
+  </div>
+
+  <!-- Currency Converter -->
+  <div class="tool">
+    <h3>💱 Currency Converter (USD ↔ PKR)</h3>
+    <input type="number" id="usd" placeholder="Enter USD">
+    <button onclick="convertToPKR()">Convert to PKR</button>
+    <p id="pkrResult"></p>
+  </div>
+
+  <!-- QR Code Generator -->
+  <div class="tool">
+    <h3>🔳 QR Code Generator</h3>
+    <input type="text" id="qrText" placeholder="Enter text or URL">
+    <button onclick="generateQR()">Generate</button>
+    <br>
+    <canvas id="qrCanvas"></canvas>
+  </div>
+
+  <!-- Image Resizer -->
+  <div class="tool">
+    <h3>🖼️ Image Resizer</h3>
+    <input type="file" id="imgInput" accept="image/*">
+    <input type="number" id="newWidth" placeholder="Width px">
+    <button onclick="resizeImage()">Resize</button>
+    <br>
+    <canvas id="resizedCanvas"></canvas>
+  </div>
+
+  <!-- QR & Resize Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/qrious/dist/qrious.min.js"></script>
+
+  <script>
+    // Calculator
+    function calc() {
+      try {
+        let expr = document.getElementById("calcInput").value;
+        let result = eval(expr);
+        document.getElementById("calcResult").innerText = "Result: " + result;
+      } catch {
+        document.getElementById("calcResult").innerText = "Invalid Expression";
+      }
+    }
+
+    // Age Calculator
+    function ageCalc() {
+      let dob = new Date(document.getElementById("dob").value);
+      let diff = Date.now() - dob.getTime();
+      let age = new Date(diff).getUTCFullYear() - 1970;
+      document.getElementById("ageResult").innerText = "Age: " + age + " years";
+    }
+
+    // Currency Converter (USD -> PKR, live rate via exchangerate-api)
+    async function convertToPKR() {
+      let usd = document.getElementById("usd").value;
+      if (!usd) return;
+      try {
+        let res = await fetch("https://open.er-api.com/v6/latest/USD");
+        let data = await res.json();
+        let rate = data.rates.PKR;
+        let pkr = (usd * rate).toFixed(2);
+        document.getElementById("pkrResult").innerText = `${usd} USD = ${pkr} PKR`;
+      } catch {
+        document.getElementById("pkrResult").innerText = "Rate fetch failed (need internet)";
+      }
+    }
+
+    // QR Code Generator
+    function generateQR() {
+      let text = document.getElementById("qrText").value;
+      if (!text) return;
+      let qr = new QRious({
+        element: document.getElementById("qrCanvas"),
+        value: text,
+        size: 200
+      });
+    }
+
+    // Image Resizer
+    function resizeImage() {
+      let file = document.getElementById("imgInput").files[0];
+      let newWidth = parseInt(document.getElementById("newWidth").value);
+      if (!file || !newWidth) return;
+
+      let reader = new FileReader();
+      reader.onload = function(e) {
+        let img = new Image();
+        img.onload = function() {
+          let ratio = img.height / img.width;
+          let canvas = document.getElementById("resizedCanvas");
+          canvas.width = newWidth;
+          canvas.height = newWidth * ratio;
+          let ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        }
+        img.src = e.target.result;
+      }
+      reader.readAsDataURL(file);
+    }
+  </script>
+</body>
+</html>
